@@ -8,11 +8,9 @@ export interface DeadlineState {
   label: string
 }
 
-// Rules: done = concluded; late = past due; soon = due within 7 days; ok = further out.
-export function getDeadlineState(pauta: Pick<Pauta, 'status' | 'due_date' | 'completed_at'>): DeadlineState {
-  if (pauta.status === 'concluido') {
-    return { tone: 'done', label: pauta.completed_at ? `Concluído em ${formatDate(pauta.completed_at)}` : 'Concluído' }
-  }
+// Rules: done = every stage done; late = past due; soon = due within 7 days; ok = further out.
+export function getDeadlineState(pauta: Pick<Pauta, 'due_date' | 'completed_at'>): DeadlineState {
+  if (pauta.completed_at) return { tone: 'done', label: `Concluído em ${formatDate(pauta.completed_at)}` }
   if (!pauta.due_date) return { tone: 'none', label: 'Sem prazo' }
 
   const days = daysUntil(pauta.due_date)

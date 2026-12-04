@@ -10,7 +10,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react'
-import type { PautaCategory, PautaStatus, StageKey, Stages, StageStatus } from '@/shared/lib/types'
+import type { PautaCategory, Stage, StageStatus, StageType } from '@/shared/lib/types'
 
 interface CategoryMeta {
   label: string
@@ -29,59 +29,38 @@ export const CATEGORY_META: Record<PautaCategory, CategoryMeta> = {
 
 export const CATEGORY_OPTIONS = Object.keys(CATEGORY_META) as PautaCategory[]
 
-type SemanticBadge = 'secondary' | 'info' | 'brand' | 'success' | 'warning' | 'destructive'
-
-export const STATUS_META: Record<PautaStatus, { label: string; variant: SemanticBadge }> = {
-  planejamento: { label: 'Planejamento', variant: 'secondary' },
-  cotacao: { label: 'Cotação', variant: 'info' },
-  execucao: { label: 'Execução', variant: 'brand' },
-  concluido: { label: 'Concluído', variant: 'success' },
-}
-
-export const STATUS_OPTIONS = Object.keys(STATUS_META) as PautaStatus[]
-
-export const STAGE_KEYS: StageKey[] = ['planejamento', 'cotacao', 'execucao']
-
-export const STAGE_LABELS: Record<StageKey, string> = {
+export const STAGE_TYPE_LABELS: Record<StageType, string> = {
   planejamento: 'Planejamento',
   cotacao: 'Cotação',
+  aprovacao: 'Aprovação em assembleia',
   execucao: 'Execução',
+  vistoria: 'Vistoria e entrega',
+  outro: 'Outra etapa',
 }
+
+export const STAGE_TYPE_OPTIONS = Object.keys(STAGE_TYPE_LABELS) as StageType[]
 
 interface StageStatusMeta {
   label: string
   icon: LucideIcon
-  cardClassName: string
-  chipClassName: string
+  badge: 'secondary' | 'info' | 'success'
 }
 
 export const STAGE_STATUS_META: Record<StageStatus, StageStatusMeta> = {
-  waiting: {
-    label: 'Aguardando',
-    icon: Circle,
-    cardClassName: 'border-border bg-muted/30',
-    chipClassName: 'bg-muted text-muted-foreground',
-  },
-  working: {
-    label: 'Em andamento',
-    icon: LoaderCircle,
-    cardClassName: 'border-info/40 bg-info/5',
-    chipClassName: 'bg-info/15 text-info',
-  },
-  done: {
-    label: 'Concluída',
-    icon: CheckCircle2,
-    cardClassName: 'border-success/40 bg-success/5',
-    chipClassName: 'bg-success/15 text-success',
-  },
+  waiting: { label: 'Aguardando', icon: Circle, badge: 'secondary' },
+  working: { label: 'Em andamento', icon: LoaderCircle, badge: 'info' },
+  done: { label: 'Concluída', icon: CheckCircle2, badge: 'success' },
 }
 
 export const STAGE_STATUS_OPTIONS = Object.keys(STAGE_STATUS_META) as StageStatus[]
 
-export function defaultStages(): Stages {
-  return {
-    planejamento: { status: 'waiting', start_date: null, end_date: null },
-    cotacao: { status: 'waiting', start_date: null, end_date: null },
-    execucao: { status: 'waiting', start_date: null, end_date: null },
-  }
+export const MAX_STAGES = 12
+
+export function newStage(type: StageType = 'outro'): Stage {
+  return { id: crypto.randomUUID(), type, title: null, status: 'waiting', start_date: null, end_date: null, note: null }
+}
+
+// Same template the database uses for new pautas.
+export function defaultStages(): Stage[] {
+  return [newStage('planejamento'), newStage('cotacao'), newStage('execucao')]
 }

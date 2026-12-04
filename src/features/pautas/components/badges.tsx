@@ -1,8 +1,8 @@
-import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, Clock } from 'lucide-react'
+import { AlertTriangle, BadgeCheck, CalendarClock, CalendarDays, CheckCircle2, Clock } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
-import type { Pauta, PautaCategory, PautaStatus } from '@/shared/lib/types'
+import type { Pauta, PautaCategory, StageStatus } from '@/shared/lib/types'
 import { Badge } from '@/shared/ui/badge'
-import { CATEGORY_META, STATUS_META } from '../constants'
+import { CATEGORY_META, STAGE_STATUS_META } from '../constants'
 import { getDeadlineState, type DeadlineTone } from '../deadline'
 
 export function CategoryIcon({ category, className }: { category: PautaCategory; className?: string }) {
@@ -17,10 +17,17 @@ export function CategoryIcon({ category, className }: { category: PautaCategory;
   )
 }
 
-export function StatusBadge({ status }: { status: PautaStatus }) {
-  const meta = STATUS_META[status]
+export function StageStatusBadge({ status }: { status: StageStatus }) {
+  const meta = STAGE_STATUS_META[status]
+  return <Badge variant={meta.badge}>{meta.label}</Badge>
+}
+
+export function OfficialBadge() {
   return (
-    <Badge variant={meta.variant}>{meta.label}</Badge>
+    <Badge variant="brand">
+      <BadgeCheck />
+      Parecer oficial
+    </Badge>
   )
 }
 
@@ -32,7 +39,7 @@ const DEADLINE_STYLES: Record<DeadlineTone, { variant: 'success' | 'warning' | '
   none: { variant: 'secondary', icon: Clock },
 }
 
-export function DeadlineBadge({ pauta }: { pauta: Pick<Pauta, 'status' | 'due_date' | 'completed_at'> }) {
+export function DeadlineBadge({ pauta }: { pauta: Pick<Pauta, 'due_date' | 'completed_at'> }) {
   const state = getDeadlineState(pauta)
   const style = DEADLINE_STYLES[state.tone]
   return (

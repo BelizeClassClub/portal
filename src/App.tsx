@@ -1,10 +1,12 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router'
 import { FileText, FolderOpen } from 'lucide-react'
 import { MembersPage } from '@/features/admin/MembersPage'
+import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { RequireAdmin, RequireMember } from '@/features/auth/guards'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { ProfilePage } from '@/features/auth/ProfilePage'
+import { PautaDetailPage } from '@/features/pautas/PautaDetailPage'
 import { PautasPage } from '@/features/pautas/PautasPage'
 import { AppShell } from '@/shared/components/AppShell'
 import { ThemeProvider } from '@/shared/theme/ThemeProvider'
@@ -28,8 +30,10 @@ export default function App() {
                   </RequireMember>
                 }
               >
-                <Route index element={<Navigate to="/pautas" replace />} />
-                <Route path="pautas/:id?" element={<PautasPage />} />
+                <Route index element={<Navigate to="/inicio" replace />} />
+                <Route path="inicio" element={<DashboardPage />} />
+                <Route path="pautas" element={<PautasPage />} />
+                <Route path="pautas/:id" element={<PautaDetailPage />} />
                 <Route
                   path="atas"
                   element={
@@ -59,7 +63,7 @@ export default function App() {
                     </RequireAdmin>
                   }
                 />
-                <Route path="*" element={<Navigate to="/pautas" replace />} />
+                <Route path="*" element={<Navigate to="/inicio" replace />} />
               </Route>
             </Routes>
           </HashRouter>

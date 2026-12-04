@@ -22,7 +22,7 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  if (session) return <Navigate to="/pautas" replace />
+  if (session) return <Navigate to="/inicio" replace />
 
   async function requestCode(event: FormEvent) {
     event.preventDefault()

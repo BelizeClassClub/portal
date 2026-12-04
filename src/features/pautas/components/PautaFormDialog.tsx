@@ -2,49 +2,38 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
-import type { Pauta, PautaCategory, PautaStatus, StageKey, Stages, StageStatus } from '@/shared/lib/types'
+import type { Pauta, PautaCategory, Stage } from '@/shared/lib/types'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
-import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/shared/ui/field'
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/shared/ui/field'
 import { Input } from '@/shared/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Textarea } from '@/shared/ui/textarea'
 import { createPauta, deletePauta, updatePauta, type PautaInput } from '../api'
-import {
-  CATEGORY_META,
-  CATEGORY_OPTIONS,
-  defaultStages,
-  STAGE_KEYS,
-  STAGE_LABELS,
-  STAGE_STATUS_META,
-  STAGE_STATUS_OPTIONS,
-  STATUS_META,
-  STATUS_OPTIONS,
-} from '../constants'
+import { CATEGORY_META, CATEGORY_OPTIONS, defaultStages } from '../constants'
+import { StagesEditor } from './StagesEditor'
 
 interface PautaFormDialogProps {
   open: boolean
   pauta: Pauta | null
   onOpenChange: (open: boolean) => void
   onSaved: (pauta: Pauta) => void
-  onDeleted: (id: string) => void
+  onDeleted?: (id: string) => void
 }
 
 interface FormState {
   title: string
   category: PautaCategory | ''
-  status: PautaStatus
   due_date: string
   summary: string
   impact: string
-  stages: Stages
+  stages: Stage[]
 }
 
 function initialState(pauta: Pauta | null): FormState {
   return {
     title: pauta?.title ?? '',
     category: pauta?.category ?? '',
-    status: pauta?.status ?? 'planejamento',
     due_date: pauta?.due_date ?? '',
     summary: pauta?.summary ?? '',
     impact: pauta?.impact ?? '',
@@ -56,7 +45,6 @@ export function PautaFormDialog({ open, pauta, onOpenChange, onSaved, onDeleted 
   const [form, setForm] = useState<FormState>(() => initialState(pauta))
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const isEdit = pauta !== null
 
   useEffect(() => {
     if (open) setForm(initialState(pauta))
@@ -64,19 +52,6 @@ export function PautaFormDialog({ open, pauta, onOpenChange, onSaved, onDeleted 
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }))
-  }
-
-  function setStage(key: StageKey, field: 'status' | 'start_date' | 'end_date', value: string) {
-    setForm((prev) => ({
-      ...prev,
-      stages: {
-        ...prev.stages,
-        [key]: {
-          ...prev.stages[key],
-          [field]: field === 'status' ? (value as StageStatus) : value || null,
-        },
-      },
-    }))
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -88,20 +63,19 @@ export function PautaFormDialog({ open, pauta, onOpenChange, onSaved, onDeleted 
     const input: PautaInput = {
       title: form.title.trim(),
       category: form.category,
-      status: form.status,
       due_date: form.due_date || null,
       summary: form.summary.trim(),
       impact: form.impact.trim(),
-      stages: form.stages,
+      stages: form.stages.map((s) => ({ ...s, title: s.title?.trim() || null, note: s.note?.trim() || null })),
     }
     setSaving(true)
     try {
       const saved = pauta ? await updatePauta(pauta.id, input) : await createPauta(input)
-      toast.success(isEdit ? 'Pauta atualizada.' : 'Pauta criada.')
+      toast.success(pauta ? 'Pauta atualizada.' : 'Pauta criada.')
       onSaved(saved)
       onOpenChange(false)
     } catch {
-      toast.error('Não foi possível salvar a pauta.')
+      toast.error('Não foi possível salvar a pauta. Confira as datas e os nomes das etapas.')
     } finally {
       setSaving(false)
     }
@@ -114,7 +88,7 @@ export function PautaFormDialog({ open, pauta, onOpenChange, onSaved, onDeleted 
       toast.success('Pauta excluída.')
       setConfirmDelete(false)
       onOpenChange(false)
-      onDeleted(pauta.id)
+      onDeleted?.(pauta.id)
     } catch {
       toast.error('Não foi possível excluir a pauta.')
     }
@@ -124,7 +98,7 @@ export function PautaFormDialog({ open, pauta, onOpenChange, onSaved, onDeleted 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{isEdit ? 'Editar pauta' : 'Nova pauta'}</DialogTitle>
+          <DialogTitle>{pauta ? 'Editar pauta' : 'Nova pauta'}</DialogTitle>
           <DialogDescription>Informações visíveis para todos os moradores.</DialogDescription>
         </DialogHeader>
 
@@ -142,7 +116,7 @@ export function PautaFormDialog({ open, pauta, onOpenChange, onSaved, onDeleted 
               />
             </Field>
 
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field>
                 <FieldLabel>Categoria</FieldLabel>
                 <Select value={form.category} onValueChange={(v) => set('category', v as PautaCategory)}>
@@ -159,28 +133,8 @@ export function PautaFormDialog({ open, pauta, onOpenChange, onSaved, onDeleted 
                 </Select>
               </Field>
               <Field>
-                <FieldLabel>Status</FieldLabel>
-                <Select value={form.status} onValueChange={(v) => set('status', v as PautaStatus)}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {STATUS_OPTIONS.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {STATUS_META[s].label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
                 <FieldLabel htmlFor="pauta_due">Prazo</FieldLabel>
-                <Input
-                  id="pauta_due"
-                  type="date"
-                  value={form.due_date}
-                  onChange={(e) => set('due_date', e.target.value)}
-                />
+                <Input id="pauta_due" type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} />
               </Field>
             </div>
 
@@ -195,7 +149,7 @@ export function PautaFormDialog({ open, pauta, onOpenChange, onSaved, onDeleted 
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="pauta_impact">Impacto</FieldLabel>
+              <FieldLabel htmlFor="pauta_impact">Impacto para os moradores</FieldLabel>
               <Textarea
                 id="pauta_impact"
                 value={form.impact}
@@ -207,49 +161,17 @@ export function PautaFormDialog({ open, pauta, onOpenChange, onSaved, onDeleted 
 
             <FieldSet>
               <FieldLegend variant="label">Etapas</FieldLegend>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {STAGE_KEYS.map((key, index) => (
-                  <div key={key} className="flex flex-col gap-2 rounded-lg border p-3">
-                    <span className="text-sm font-semibold">
-                      {index + 1}. {STAGE_LABELS[key]}
-                    </span>
-                    <Select value={form.stages[key].status} onValueChange={(v) => setStage(key, 'status', v)}>
-                      <SelectTrigger className="w-full" aria-label={`Status de ${STAGE_LABELS[key]}`}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {STAGE_STATUS_OPTIONS.map((s) => (
-                          <SelectItem key={s} value={s}>
-                            {STAGE_STATUS_META[s].label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                      Início
-                      <Input
-                        type="date"
-                        value={form.stages[key].start_date ?? ''}
-                        onChange={(e) => setStage(key, 'start_date', e.target.value)}
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                      Fim
-                      <Input
-                        type="date"
-                        value={form.stages[key].end_date ?? ''}
-                        onChange={(e) => setStage(key, 'end_date', e.target.value)}
-                      />
-                    </label>
-                  </div>
-                ))}
-              </div>
+              <FieldDescription>
+                A etapa atual é a primeira não concluída. A pauta fica concluída quando todas as etapas estiverem
+                concluídas.
+              </FieldDescription>
+              <StagesEditor stages={form.stages} onChange={(stages) => set('stages', stages)} />
             </FieldSet>
           </FieldGroup>
         </form>
 
         <DialogFooter className="sm:justify-between">
-          {isEdit ? (
+          {pauta ? (
             <Button type="button" variant="destructive" onClick={() => setConfirmDelete(true)}>
               <Trash2 />
               Excluir
@@ -271,7 +193,7 @@ export function PautaFormDialog({ open, pauta, onOpenChange, onSaved, onDeleted 
           open={confirmDelete}
           onOpenChange={setConfirmDelete}
           title="Excluir pauta?"
-          description="A pauta e todos os comentários serão apagados permanentemente."
+          description="A pauta, os comentários e o histórico serão apagados permanentemente."
           confirmLabel="Excluir"
           onConfirm={handleDelete}
         />

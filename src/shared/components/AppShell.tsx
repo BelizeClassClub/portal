@@ -5,6 +5,7 @@ import {
   ClipboardList,
   FileText,
   FolderOpen,
+  House,
   LogOut,
   UserRound,
   Users,
@@ -48,6 +49,7 @@ interface NavItem {
 }
 
 const MODULES: NavItem[] = [
+  { to: '/inicio', label: 'Início', icon: House },
   { to: '/pautas', label: 'Pautas & Obras', icon: ClipboardList },
   { to: '/atas', label: 'Atas & Reuniões', icon: FileText, soon: true },
   { to: '/documentos', label: 'Documentos', icon: FolderOpen, soon: true },
@@ -125,7 +127,7 @@ export function AppShell() {
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton size="lg" asChild>
-                <Link to="/pautas">
+                <Link to="/inicio">
                   <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                     <Building2 className="size-4" />
                   </div>

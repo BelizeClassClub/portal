@@ -41,7 +41,9 @@ create type public.pauta_category as enum (
   'eletrica', 'manutencao', 'seguranca', 'sustentabilidade', 'lazer', 'hidraulica'
 );
 
-create type public.pauta_status as enum ('planejamento', 'cotacao', 'execucao', 'concluido');
+create type public.pauta_event_kind as enum (
+  'pauta_created', 'stage_started', 'stage_completed', 'stage_note', 'official_opinion', 'pauta_completed'
+);
 
 -- ---------------------------------------------------------------------------
 -- Tables
@@ -71,6 +73,7 @@ create table public.unit_members (
   unique (unit_id, user_id)
 );
 
+-- Stages are an ordered list; the pauta's phase and completion are derived from it.
 create or replace function public.is_valid_pauta_stages(stages jsonb)
 returns boolean
 language sql
@@ -78,35 +81,52 @@ immutable
 set search_path = ''
 as $$
   select coalesce(
-    jsonb_typeof(stages) = 'object'
-    and stages ?& array['planejamento', 'cotacao', 'execucao']
+    jsonb_typeof(stages) = 'array'
+    and jsonb_array_length(stages) between 1 and 12
     and (
       select bool_and(
-        jsonb_typeof(stages -> s) = 'object'
-        and (stages -> s ->> 'status') in ('waiting', 'working', 'done')
-        and (stages -> s ->> 'start_date' is null or (stages -> s ->> 'start_date') ~ '^\d{4}-\d{2}-\d{2}$')
-        and (stages -> s ->> 'end_date' is null or (stages -> s ->> 'end_date') ~ '^\d{4}-\d{2}-\d{2}$')
+        jsonb_typeof(s) = 'object'
+        and (s ->> 'id') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+        and (s ->> 'type') in ('planejamento', 'cotacao', 'aprovacao', 'execucao', 'vistoria', 'outro')
+        and (s ->> 'status') in ('waiting', 'working', 'done')
+        and char_length(coalesce(s ->> 'title', '')) <= 80
+        and ((s ->> 'type') <> 'outro' or char_length(trim(coalesce(s ->> 'title', ''))) > 0)
+        and (s ->> 'start_date' is null or (s ->> 'start_date') ~ '^\d{4}-\d{2}-\d{2}$')
+        and (s ->> 'end_date' is null or (s ->> 'end_date') ~ '^\d{4}-\d{2}-\d{2}$')
+        and (s ->> 'start_date' is null or s ->> 'end_date' is null or (s ->> 'start_date') <= (s ->> 'end_date'))
+        and char_length(coalesce(s ->> 'note', '')) <= 500
       )
-      from unnest(array['planejamento', 'cotacao', 'execucao']) as s
-    ),
+      from jsonb_array_elements(stages) as s
+    )
+    and (select count(distinct s ->> 'id') = count(*) from jsonb_array_elements(stages) as s),
     false
   );
+$$;
+
+create or replace function public.default_pauta_stages()
+returns jsonb
+language sql
+volatile
+set search_path = ''
+as $$
+  select jsonb_agg(
+    jsonb_build_object('id', gen_random_uuid(), 'type', t, 'title', null, 'status', 'waiting',
+                       'start_date', null, 'end_date', null, 'note', null)
+    order by ord
+  )
+  from unnest(array['planejamento', 'cotacao', 'execucao']) with ordinality as x(t, ord);
 $$;
 
 create table public.pautas (
   id uuid primary key default public.uuid_generate_v7(),
   title text not null check (char_length(title) between 3 and 200),
   category public.pauta_category not null,
-  status public.pauta_status not null default 'planejamento',
   impact text not null default '' check (char_length(impact) <= 5000),
   summary text not null default '' check (char_length(summary) <= 5000),
   due_date date,
   completed_at date,
-  stages jsonb not null default '{
-    "planejamento": {"status": "waiting", "start_date": null, "end_date": null},
-    "cotacao": {"status": "waiting", "start_date": null, "end_date": null},
-    "execucao": {"status": "waiting", "start_date": null, "end_date": null}
-  }'::jsonb check (public.is_valid_pauta_stages(stages)),
+  stages jsonb not null default public.default_pauta_stages()
+    constraint pautas_stages_check check (public.is_valid_pauta_stages(stages)),
   created_by uuid default auth.uid() references public.profiles (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -121,15 +141,31 @@ create table public.pauta_comments (
   created_at timestamptz not null default now()
 );
 
+-- Activity feed; written only by triggers.
+create table public.pauta_events (
+  id uuid primary key default public.uuid_generate_v7(),
+  pauta_id uuid not null references public.pautas (id) on delete cascade,
+  kind public.pauta_event_kind not null,
+  stage_type text,
+  stage_title text,
+  detail text,
+  actor_id uuid references public.profiles (id) on delete set null,
+  -- clock_timestamp keeps events from one save in insertion order (now() is per transaction).
+  created_at timestamptz not null default clock_timestamp()
+);
+
 -- ---------------------------------------------------------------------------
 -- Indexes (unit_members.unit_id is covered by its unique constraint)
 -- ---------------------------------------------------------------------------
 create index unit_members_user_id_idx on public.unit_members (user_id);
 create index pautas_created_by_idx on public.pautas (created_by);
-create index pautas_status_idx on public.pautas (status);
 create index pautas_due_date_idx on public.pautas (due_date);
+create index pautas_completed_at_idx on public.pautas (completed_at);
 create index pauta_comments_pauta_id_idx on public.pauta_comments (pauta_id);
 create index pauta_comments_user_id_idx on public.pauta_comments (user_id);
+create index pauta_events_pauta_id_idx on public.pauta_events (pauta_id);
+create index pauta_events_actor_id_idx on public.pauta_events (actor_id);
+create index pauta_events_created_at_idx on public.pauta_events (created_at desc);
 
 -- ---------------------------------------------------------------------------
 -- Role helpers. SECURITY DEFINER so RLS policies can read profiles without recursion;
@@ -301,15 +337,18 @@ create trigger pautas_set_updated_at
   before update on public.pautas
   for each row execute function public.set_updated_at();
 
--- completed_at follows status; dates use the condo's local timezone.
+-- Completed when every stage is done; the date is the last stage end (or today, condo timezone).
 create or replace function public.sync_pauta_completed_at()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
-  if new.status = 'concluido' then
-    new.completed_at := coalesce(new.completed_at, (now() at time zone 'America/Sao_Paulo')::date);
+  if not exists (select 1 from jsonb_array_elements(new.stages) as s where s ->> 'status' <> 'done') then
+    new.completed_at := coalesce(
+      (select max((s ->> 'end_date')::date) from jsonb_array_elements(new.stages) as s),
+      (now() at time zone 'America/Sao_Paulo')::date
+    );
   else
     new.completed_at := null;
   end if;
@@ -321,6 +360,74 @@ create trigger pautas_sync_completed_at
   before insert or update on public.pautas
   for each row execute function public.sync_pauta_completed_at();
 
+-- Activity events. SECURITY DEFINER (in the private schema) because clients cannot insert events.
+create or replace function private.log_pauta_changes()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  actor uuid := auth.uid();
+  new_stage jsonb;
+  old_stage jsonb;
+begin
+  if tg_op = 'INSERT' then
+    insert into public.pauta_events (pauta_id, kind, actor_id) values (new.id, 'pauta_created', actor);
+    return null;
+  end if;
+
+  for new_stage in select value from jsonb_array_elements(new.stages) loop
+    select value into old_stage
+      from jsonb_array_elements(old.stages)
+      where value ->> 'id' = new_stage ->> 'id';
+
+    if (new_stage ->> 'status') is distinct from (old_stage ->> 'status') then
+      if new_stage ->> 'status' in ('working', 'done') then
+        insert into public.pauta_events (pauta_id, kind, stage_type, stage_title, actor_id)
+        values (
+          new.id,
+          case new_stage ->> 'status' when 'working' then 'stage_started' else 'stage_completed' end::public.pauta_event_kind,
+          new_stage ->> 'type', nullif(trim(new_stage ->> 'title'), ''), actor
+        );
+      end if;
+    elsif coalesce(new_stage ->> 'note', '') <> coalesce(old_stage ->> 'note', '')
+          and coalesce(trim(new_stage ->> 'note'), '') <> '' then
+      insert into public.pauta_events (pauta_id, kind, stage_type, stage_title, detail, actor_id)
+      values (new.id, 'stage_note', new_stage ->> 'type', nullif(trim(new_stage ->> 'title'), ''),
+              new_stage ->> 'note', actor);
+    end if;
+  end loop;
+
+  if new.completed_at is not null and old.completed_at is null then
+    insert into public.pauta_events (pauta_id, kind, actor_id) values (new.id, 'pauta_completed', actor);
+  end if;
+  return null;
+end;
+$$;
+
+create trigger pautas_log_changes
+  after insert or update of stages on public.pautas
+  for each row execute function private.log_pauta_changes();
+
+create or replace function private.log_official_opinion()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.is_official_opinion then
+    insert into public.pauta_events (pauta_id, kind, actor_id) values (new.pauta_id, 'official_opinion', new.user_id);
+  end if;
+  return null;
+end;
+$$;
+
+create trigger pauta_comments_log_official
+  after insert on public.pauta_comments
+  for each row execute function private.log_official_opinion();
+
 -- ---------------------------------------------------------------------------
 -- Row Level Security: everything requires an active member
 -- ---------------------------------------------------------------------------
@@ -329,6 +436,7 @@ alter table public.units enable row level security;
 alter table public.unit_members enable row level security;
 alter table public.pautas enable row level security;
 alter table public.pauta_comments enable row level security;
+alter table public.pauta_events enable row level security;
 
 -- profiles (role/active are changed only by the Edge Function with the service role)
 create policy "Active members read profiles"
@@ -398,13 +506,19 @@ create policy "Authors and admins delete comments"
     or (select private.is_admin())
   );
 
+-- pauta_events
+create policy "Active members read events"
+  on public.pauta_events for select
+  to authenticated
+  using ((select private.is_active_member()));
+
 -- ---------------------------------------------------------------------------
 -- Grants: anon gets nothing; authenticated is narrowed to the columns it may write
 -- ---------------------------------------------------------------------------
-revoke all on table public.profiles, public.units, public.unit_members, public.pautas, public.pauta_comments
-  from anon, authenticated;
-grant all on table public.profiles, public.units, public.unit_members, public.pautas, public.pauta_comments
-  to service_role;
+revoke all on table public.profiles, public.units, public.unit_members, public.pautas, public.pauta_comments,
+  public.pauta_events from anon, authenticated;
+grant all on table public.profiles, public.units, public.unit_members, public.pautas, public.pauta_comments,
+  public.pauta_events to service_role;
 
 grant select on table public.profiles to authenticated;
 grant update (full_name) on table public.profiles to authenticated;
@@ -412,15 +526,15 @@ grant update (full_name) on table public.profiles to authenticated;
 grant select on table public.units, public.unit_members to authenticated;
 
 grant select on table public.pautas to authenticated;
-grant insert (title, category, status, impact, summary, due_date, completed_at, stages)
-  on table public.pautas to authenticated;
-grant update (title, category, status, impact, summary, due_date, completed_at, stages)
-  on table public.pautas to authenticated;
+grant insert (title, category, impact, summary, due_date, stages) on table public.pautas to authenticated;
+grant update (title, category, impact, summary, due_date, stages) on table public.pautas to authenticated;
 grant delete on table public.pautas to authenticated;
 
 grant select on table public.pauta_comments to authenticated;
 grant insert (pauta_id, content, is_official_opinion) on table public.pauta_comments to authenticated;
 grant delete on table public.pauta_comments to authenticated;
+
+grant select on table public.pauta_events to authenticated;
 
 revoke execute on function public.uuid_generate_v7() from public, anon;
 revoke execute on function public.is_valid_pauta_stages(jsonb) from public, anon;
@@ -433,9 +547,13 @@ revoke execute on function public.set_member_units(uuid, text[], boolean) from p
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
 revoke execute on function public.set_updated_at() from public, anon, authenticated;
 revoke execute on function public.sync_pauta_completed_at() from public, anon, authenticated;
+revoke execute on function public.default_pauta_stages() from public, anon;
+revoke execute on function private.log_pauta_changes() from public, anon, authenticated;
+revoke execute on function private.log_official_opinion() from public, anon, authenticated;
 
 grant execute on function public.uuid_generate_v7() to authenticated, service_role;
 grant execute on function public.is_valid_pauta_stages(jsonb) to authenticated, service_role;
+grant execute on function public.default_pauta_stages() to authenticated, service_role;
 grant execute on function private.is_active_member() to authenticated;
 grant execute on function private.is_board_member() to authenticated;
 grant execute on function private.is_admin() to authenticated;

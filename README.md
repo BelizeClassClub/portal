@@ -15,7 +15,8 @@ backed by Supabase (Postgres, Auth, Edge Functions), deployed to GitHub Pages.
 
 ```
 src/features/auth     login, session/profile context, guards, profile page
-src/features/pautas   Pautas & Obras module (dashboard, detail sheet, CRUD, comments)
+src/features/dashboard  Início: KPIs, recent activity feed, upcoming deadlines
+src/features/pautas   Pautas & Obras module (list, detail page with stage timeline, CRUD, comments)
 src/features/admin    member management (list, create/edit, deactivate, spreadsheet import)
 src/shared            Supabase client, generated DB types, shell, shadcn/ui components
 src/shared/theme      theme provider, appearance settings (mode, palette, text size)

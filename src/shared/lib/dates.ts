@@ -31,3 +31,17 @@ export function formatDate(value: string | null | undefined): string {
 export function formatDateTime(value: string): string {
   return dateTimeFormatter.format(new Date(value))
 }
+
+// Relative time for activity ("há 3 dias"); coarse on purpose.
+export function timeAgo(iso: string): string {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
+  if (days <= 0) return 'hoje'
+  if (days === 1) return 'ontem'
+  if (days < 7) return `há ${days} dias`
+  if (days < 30) {
+    const weeks = Math.round(days / 7)
+    return `há ${weeks} ${weeks === 1 ? 'semana' : 'semanas'}`
+  }
+  const months = Math.round(days / 30)
+  return `há ${months} ${months === 1 ? 'mês' : 'meses'}`
+}

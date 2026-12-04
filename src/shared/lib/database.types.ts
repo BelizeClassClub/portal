@@ -57,6 +57,55 @@ export type Database = {
           },
         ]
       }
+      pauta_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          detail: string | null
+          id: string
+          kind: Database["public"]["Enums"]["pauta_event_kind"]
+          pauta_id: string
+          stage_title: string | null
+          stage_type: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          detail?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["pauta_event_kind"]
+          pauta_id: string
+          stage_title?: string | null
+          stage_type?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          detail?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["pauta_event_kind"]
+          pauta_id?: string
+          stage_title?: string | null
+          stage_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pauta_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pauta_events_pauta_id_fkey"
+            columns: ["pauta_id"]
+            isOneToOne: false
+            referencedRelation: "pautas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pautas: {
         Row: {
           category: Database["public"]["Enums"]["pauta_category"]
@@ -67,7 +116,6 @@ export type Database = {
           id: string
           impact: string
           stages: NonNullable<Json>
-          status: Database["public"]["Enums"]["pauta_status"]
           summary: string
           title: string
           updated_at: string
@@ -82,7 +130,6 @@ export type Database = {
           id?: string
           impact?: string
           stages?: NonNullable<Json>
-          status?: Database["public"]["Enums"]["pauta_status"]
           summary?: string
           title: string
           updated_at?: string
@@ -96,7 +143,6 @@ export type Database = {
           id?: string
           impact?: string
           stages?: NonNullable<Json>
-          status?: Database["public"]["Enums"]["pauta_status"]
           summary?: string
           title?: string
           updated_at?: string
@@ -209,6 +255,7 @@ export type Database = {
           units: string[]
         }[]
       }
+      default_pauta_stages: { Args: Record<PropertyKey, never>; Returns: Json }
       is_valid_pauta_stages: { Args: { stages: Json }; Returns: boolean }
       member_id_by_email: { Args: { p_email: string }; Returns: string }
       set_member_units: {
@@ -225,7 +272,13 @@ export type Database = {
         | "sustentabilidade"
         | "lazer"
         | "hidraulica"
-      pauta_status: "planejamento" | "cotacao" | "execucao" | "concluido"
+      pauta_event_kind:
+        | "pauta_created"
+        | "stage_started"
+        | "stage_completed"
+        | "stage_note"
+        | "official_opinion"
+        | "pauta_completed"
       user_role: "condomino" | "conselho" | "admin"
     }
     CompositeTypes: {
@@ -362,7 +415,14 @@ export const Constants = {
         "lazer",
         "hidraulica",
       ],
-      pauta_status: ["planejamento", "cotacao", "execucao", "concluido"],
+      pauta_event_kind: [
+        "pauta_created",
+        "stage_started",
+        "stage_completed",
+        "stage_note",
+        "official_opinion",
+        "pauta_completed",
+      ],
       user_role: ["condomino", "conselho", "admin"],
     },
   },
