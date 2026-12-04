@@ -89,7 +89,7 @@ export function PautaComments({ pautaId }: { pautaId: string }) {
               key={comment.id}
               className={cn(
                 'flex flex-col gap-1.5 rounded-lg border p-3',
-                comment.is_official_opinion && 'border-amber-300 bg-amber-50/70',
+                comment.is_official_opinion && 'border-primary/40 bg-primary/5',
               )}
             >
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
@@ -101,7 +101,7 @@ export function PautaComments({ pautaId }: { pautaId: string }) {
                   <Badge variant="secondary">{ROLE_LABELS[comment.author.role]}</Badge>
                 )}
                 {comment.is_official_opinion && (
-                  <Badge className="bg-amber-500 text-white">
+                  <Badge>
                     <BadgeCheck />
                     Parecer oficial
                   </Badge>

@@ -90,7 +90,7 @@ export function LoginPage() {
             <form onSubmit={verifyCode}>
               <FieldGroup>
                 <div className="flex flex-col items-center gap-2 text-center">
-                  <MailCheck className="size-9 text-emerald-600" />
+                  <MailCheck className="size-9 text-success" />
                   <p className="text-sm text-muted-foreground">
                     Se <strong className="text-foreground">{email}</strong> estiver cadastrado, você vai receber um
                     e-mail com o código. Também é possível entrar pelo link do e-mail, neste mesmo navegador.

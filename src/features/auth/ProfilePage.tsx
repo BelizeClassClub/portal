@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { supabase } from '@/shared/lib/supabase'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { ROLE_LABELS } from '@/shared/lib/labels'
+import { AppearanceSettings } from '@/shared/theme/AppearanceSettings'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent } from '@/shared/ui/card'
@@ -37,7 +38,7 @@ export function ProfilePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
-      <PageHeader title="Meu perfil" description="Seu nome e unidades aparecem junto aos seus comentários." />
+      <PageHeader title="Meu perfil" description="Seus dados e a aparência do portal." />
       <Card>
         <CardContent>
           <form onSubmit={handleSubmit}>
@@ -79,6 +80,7 @@ export function ProfilePage() {
           </form>
         </CardContent>
       </Card>
+      <AppearanceSettings />
     </div>
   )
 }

@@ -171,10 +171,10 @@ export function PautasPage() {
       />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="Total de pautas" value={stats.total} icon={ClipboardList} className="bg-slate-100 text-slate-700" />
-        <StatCard label="Em andamento" value={stats.open} icon={Hammer} className="bg-blue-100 text-blue-700" />
-        <StatCard label="Atrasadas" value={stats.late} icon={AlertTriangle} className="bg-red-100 text-red-700" />
-        <StatCard label="Concluídas" value={stats.done} icon={CheckCircle2} className="bg-emerald-100 text-emerald-700" />
+        <StatCard label="Total de pautas" value={stats.total} icon={ClipboardList} className="bg-muted text-muted-foreground" />
+        <StatCard label="Em andamento" value={stats.open} icon={Hammer} className="bg-primary/10 text-primary" />
+        <StatCard label="Atrasadas" value={stats.late} icon={AlertTriangle} className="bg-destructive/10 text-destructive" />
+        <StatCard label="Concluídas" value={stats.done} icon={CheckCircle2} className="bg-success/10 text-success" />
       </div>
 
       {pautas === null && !loadError ? (

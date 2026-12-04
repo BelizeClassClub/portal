@@ -6,6 +6,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
     <title>Belize Class Club · Portal</title>
+    <script>
+      // Apply saved theme before first paint (keys mirror src/shared/theme/theme-config.ts).
+      ;(function () {
+        var root = document.documentElement
+        try {
+          var mode = localStorage.getItem('belize-mode') || 'system'
+          if (mode === 'system') {
+            mode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+          }
+          root.setAttribute('data-mode', mode === 'dark' ? 'dark' : 'light')
+          root.setAttribute('data-theme', localStorage.getItem('belize-palette') || 'navy')
+          root.setAttribute('data-text-size', localStorage.getItem('belize-text-size') || 'md')
+        } catch (e) {
+          root.setAttribute('data-mode', 'light')
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

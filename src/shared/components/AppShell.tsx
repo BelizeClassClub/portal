@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/features/auth/auth-context'
 import { ROLE_LABELS } from '@/shared/lib/labels'
+import { ModeToggle } from '@/shared/theme/ModeToggle'
 import { Avatar, AvatarFallback } from '@/shared/ui/avatar'
 import {
   DropdownMenu,
@@ -183,6 +184,9 @@ export function AppShell() {
         <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
           <SidebarTrigger />
           <span className="text-sm font-medium md:hidden">Belize Class Club</span>
+          <div className="ml-auto">
+            <ModeToggle />
+          </div>
         </header>
         <main className="flex flex-1 flex-col gap-6 p-4 md:p-8">
           <Outlet />

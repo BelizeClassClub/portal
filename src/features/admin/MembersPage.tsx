@@ -202,7 +202,7 @@ export function MembersPage() {
                     <TableCell>{ROLE_LABELS[member.role]}</TableCell>
                     <TableCell>
                       {member.active ? (
-                        <Badge className="bg-emerald-100 text-emerald-800">Ativo</Badge>
+                        <Badge variant="success">Ativo</Badge>
                       ) : (
                         <Badge variant="secondary">Desativado</Badge>
                       )}

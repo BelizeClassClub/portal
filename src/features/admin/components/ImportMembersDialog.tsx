@@ -113,9 +113,9 @@ export function ImportMembersDialog({ open, onOpenChange, onImported }: ImportMe
             {rows.length > 0 && (
               <>
                 <div className="flex flex-wrap gap-2 text-sm">
-                  <Badge className="bg-emerald-100 text-emerald-800">{validRows.length} prontos</Badge>
+                  <Badge variant="success">{validRows.length} prontos</Badge>
                   {invalidRows.length > 0 && (
-                    <Badge className="bg-red-100 text-red-700">{invalidRows.length} com erro (serão ignorados)</Badge>
+                    <Badge variant="destructive">{invalidRows.length} com erro (serão ignorados)</Badge>
                   )}
                 </div>
                 <div className="max-h-72 overflow-auto rounded-lg border">
@@ -131,12 +131,12 @@ export function ImportMembersDialog({ open, onOpenChange, onImported }: ImportMe
                     </TableHeader>
                     <TableBody>
                       {rows.map((row) => (
-                        <TableRow key={`${row.lines[0]}-${row.email}`} className={row.errors.length ? 'bg-red-50' : ''}>
+                        <TableRow key={`${row.lines[0]}-${row.email}`} className={row.errors.length ? 'bg-destructive/5' : ''}>
                           <TableCell className="text-muted-foreground">{row.lines.join(', ')}</TableCell>
                           <TableCell>
                             {row.full_name || '-'}
                             {row.errors.length > 0 && (
-                              <span className="block text-xs text-red-700">{row.errors.join(' · ')}</span>
+                              <span className="block text-xs text-destructive">{row.errors.join(' · ')}</span>
                             )}
                           </TableCell>
                           <TableCell>{row.email || '-'}</TableCell>
@@ -171,13 +171,13 @@ export function ImportMembersDialog({ open, onOpenChange, onImported }: ImportMe
             {phase === 'done' && (
               <>
                 <div className="flex flex-wrap gap-2 text-sm">
-                  <Badge className="bg-emerald-100 text-emerald-800">
+                  <Badge variant="success">
                     <CheckCircle2 />
                     {created} criados
                   </Badge>
-                  <Badge className="bg-blue-100 text-blue-700">{updated} atualizados</Badge>
+                  <Badge variant="info">{updated} atualizados</Badge>
                   {failed.length > 0 && (
-                    <Badge className="bg-red-100 text-red-700">
+                    <Badge variant="destructive">
                       <XCircle />
                       {failed.length} com erro
                     </Badge>

@@ -18,10 +18,23 @@ src/features/auth     login, session/profile context, guards, profile page
 src/features/pautas   Pautas & Obras module (dashboard, detail sheet, CRUD, comments)
 src/features/admin    member management (list, create/edit, deactivate, spreadsheet import)
 src/shared            Supabase client, generated DB types, shell, shadcn/ui components
+src/shared/theme      theme provider, appearance settings (mode, palette, text size)
 supabase/schema.sql   full schema (tables, RLS, functions, triggers); apply to a clean project
 supabase/functions    admin-members Edge Function (service-role operations)
 supabase/templates    login e-mail template (PT-BR), applied once custom SMTP is configured
 ```
+
+## Theming
+
+- Three attributes on `<html>`: `data-mode` (light/dark), `data-theme` (palette: navy, garden, terracotta,
+  graphite) and `data-text-size` (sm to xl). Users pick them in "Meu perfil"; the header toggles light/dark.
+- All tokens live in `src/index.css` as complete `oklch()` colors (one format, no HSL triples), mapped in
+  `@theme inline`. A palette overrides only the brand tokens, for both modes.
+- Components use token classes only: `bg-primary/10`, `text-success`, `bg-cat-lazer/15`, Badge variants
+  `success | warning | info | brand | destructive | secondary`. Never raw Tailwind palette classes
+  (`bg-amber-100`), or palettes and dark mode stop applying to that element.
+- `index.html` applies the saved preferences before first paint; its storage keys mirror
+  `src/shared/theme/theme-config.ts`.
 
 ## Local development
 
