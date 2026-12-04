@@ -41,7 +41,7 @@ export function PautaComments({ pautaId }: { pautaId: string }) {
     setSending(true)
     try {
       const created = await addComment(pautaId, text, isBoard && official)
-      setComments((prev) => [...(prev ?? []), created])
+      setComments((prev) => [created, ...(prev ?? [])])
       setContent('')
       setOfficial(false)
     } catch {
@@ -72,6 +72,31 @@ export function PautaComments({ pautaId }: { pautaId: string }) {
         <MessageSquare className="size-4" />
         Comentários {comments && comments.length > 0 && <span className="text-muted-foreground">({comments.length})</span>}
       </h3>
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+        <Textarea
+          placeholder="Escreva um comentário..."
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          maxLength={5000}
+          rows={3}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {isBoard ? (
+            <div className="flex items-center gap-2">
+              <Switch id="official" checked={official} onCheckedChange={setOfficial} />
+              <Label htmlFor="official" className="text-sm font-normal">
+                Publicar como parecer oficial
+              </Label>
+            </div>
+          ) : (
+            <span />
+          )}
+          <Button type="submit" disabled={sending || !content.trim()}>
+            {sending ? 'Publicando...' : 'Comentar'}
+          </Button>
+        </div>
+      </form>
 
       {comments === null ? (
         <div className="flex flex-col gap-2">
@@ -123,31 +148,6 @@ export function PautaComments({ pautaId }: { pautaId: string }) {
           ))}
         </ul>
       )}
-
-      <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-        <Textarea
-          placeholder="Escreva um comentário..."
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          maxLength={5000}
-          rows={3}
-        />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {isBoard ? (
-            <div className="flex items-center gap-2">
-              <Switch id="official" checked={official} onCheckedChange={setOfficial} />
-              <Label htmlFor="official" className="text-sm font-normal">
-                Publicar como parecer oficial
-              </Label>
-            </div>
-          ) : (
-            <span />
-          )}
-          <Button type="submit" disabled={sending || !content.trim()}>
-            {sending ? 'Publicando...' : 'Comentar'}
-          </Button>
-        </div>
-      </form>
 
       <ConfirmDialog
         open={pendingDelete !== null}

@@ -128,7 +128,7 @@ export async function fetchComments(pautaId: string): Promise<PautaComment[]> {
     .from('pauta_comments')
     .select(COMMENT_COLUMNS)
     .eq('pauta_id', pautaId)
-    .order('created_at', { ascending: true })
+    .order('created_at', { ascending: false })
   if (error) throw error
   return data.map(toComment)
 }
