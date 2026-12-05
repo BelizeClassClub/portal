@@ -82,8 +82,9 @@ export function ImportMembersDialog({ open, onOpenChange, onImported }: ImportMe
         <DialogHeader>
           <DialogTitle>Importar moradores</DialogTitle>
           <DialogDescription>
-            Colunas: nome, e-mail, unidades e cargo (opcional). Várias unidades na mesma célula separadas por
-            vírgula. Quem já tem cadastro recebe as novas unidades e é reativado.
+            Colunas: nome, e-mail, unidades e cargo (opcional). Unidade é o número do apartamento (ex.: 101,
+            1502); várias na mesma célula, separadas por vírgula. Quem já tem cadastro recebe as novas unidades e
+            é reativado.
           </DialogDescription>
         </DialogHeader>
 

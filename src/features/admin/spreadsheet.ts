@@ -1,4 +1,5 @@
 import type { UserRole } from '@/shared/lib/types'
+import { parseUnitList } from '@/shared/lib/units'
 import type { MemberPayload } from './api'
 
 export interface ParsedRow extends MemberPayload {
@@ -10,8 +11,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export const TEMPLATE_CSV =
   'nome;email;unidades;cargo\n' +
-  'Nome Sobrenome;pessoa@exemplo.com;A-101;condomino\n' +
-  'Outra Pessoa;outra@exemplo.com;A-101, B-202;conselho\n'
+  'Nome Sobrenome;pessoa@exemplo.com;101;condomino\n' +
+  'Outra Pessoa;outra@exemplo.com;1502, 1503;conselho\n'
 
 function stripAccents(value: string): string {
   return value.normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -100,17 +101,16 @@ export function parseSpreadsheet(text: string): ParsedRow[] {
     const line = index + startLine + 1
     const get = (i: number) => (i >= 0 ? (cells[i] ?? '').trim() : '')
     const email = get(cols.email).toLowerCase()
-    const units = get(cols.units)
-      .split(/[,;|]+/)
-      .map((u) => u.trim().toUpperCase())
-      .filter(Boolean)
+    const { units, invalid } = parseUnitList(get(cols.units))
+    const unitErrors = invalid.map((u) => `Unidade inválida: "${u}"`)
     const role = parseRole(get(cols.role))
 
     const existing = email ? byEmail.get(email) : undefined
     if (existing) {
       // Same person listed again (e.g. one line per unit): merge units instead of failing.
       existing.lines.push(line)
-      existing.units = [...new Set([...existing.units, ...units])]
+      existing.units = [...new Set([...existing.units, ...units])].sort((a, b) => Number(a) - Number(b))
+      existing.errors.push(...unitErrors)
       if (!existing.role && role) existing.role = role
       return
     }
@@ -119,9 +119,9 @@ export function parseSpreadsheet(text: string): ParsedRow[] {
       lines: [line],
       full_name: get(cols.name),
       email,
-      units: [...new Set(units)],
+      units,
       role: role ?? undefined,
-      errors: [],
+      errors: unitErrors,
     }
     if (role === null) row.errors.push(`Cargo desconhecido: "${get(cols.role)}"`)
     rows.push(row)
@@ -131,8 +131,8 @@ export function parseSpreadsheet(text: string): ParsedRow[] {
   for (const row of rows) {
     if (!row.full_name) row.errors.push('Nome em branco')
     if (!EMAIL_RE.test(row.email)) row.errors.push('E-mail inválido')
-    if (row.units.length === 0 && row.role !== 'admin') row.errors.push('Sem unidade')
-    if (row.units.some((u) => u.length > 30)) row.errors.push('Unidade com mais de 30 caracteres')
+    const hasUnitError = row.errors.some((e) => e.startsWith('Unidade inválida'))
+    if (row.units.length === 0 && row.role !== 'admin' && !hasUnitError) row.errors.push('Sem unidade')
   }
   return rows
 }

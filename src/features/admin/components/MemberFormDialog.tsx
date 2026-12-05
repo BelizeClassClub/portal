@@ -3,9 +3,10 @@ import { AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import { ROLE_LABELS, ROLE_OPTIONS } from '@/shared/lib/labels'
 import type { Member, UserRole } from '@/shared/lib/types'
+import { parseUnitList } from '@/shared/lib/units'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/shared/ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/shared/ui/field'
 import { Input } from '@/shared/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { createMember, updateMember } from '../api'
@@ -16,10 +17,6 @@ interface MemberFormDialogProps {
   isSelf: boolean
   onOpenChange: (open: boolean) => void
   onSaved: () => void
-}
-
-function parseUnits(value: string): string[] {
-  return [...new Set(value.split(/[,;|]+/).map((u) => u.trim().toUpperCase()).filter(Boolean))]
 }
 
 export function MemberFormDialog({ open, member, isSelf, onOpenChange, onSaved }: MemberFormDialogProps) {
@@ -38,11 +35,12 @@ export function MemberFormDialog({ open, member, isSelf, onOpenChange, onSaved }
     setRole(member?.role ?? 'condomino')
   }, [open, member])
 
-  const unitList = parseUnits(units)
+  const { units: unitList, invalid: invalidUnits } = parseUnitList(units)
   const losesAccess = member !== null && member.active && unitList.length === 0 && role !== 'admin'
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    if (invalidUnits.length > 0) return
     if (!isEdit && unitList.length === 0 && role !== 'admin') {
       toast.error('Informe ao menos uma unidade.')
       return
@@ -103,11 +101,18 @@ export function MemberFormDialog({ open, member, isSelf, onOpenChange, onSaved }
               <FieldLabel htmlFor="member_units">Unidades</FieldLabel>
               <Input
                 id="member_units"
-                placeholder="Ex.: A-101, B-202"
+                placeholder="Ex.: 101, 1502"
                 value={units}
                 onChange={(e) => setUnits(e.target.value)}
+                aria-invalid={invalidUnits.length > 0}
               />
-              <FieldDescription>Separe várias unidades por vírgula. Admins podem ficar sem unidade.</FieldDescription>
+              {invalidUnits.length > 0 ? (
+                <FieldError>
+                  Unidade inválida: {invalidUnits.join(', ')}. Use o número do apartamento, de 101 a 3003.
+                </FieldError>
+              ) : (
+                <FieldDescription>Separe várias unidades por vírgula. Admins podem ficar sem unidade.</FieldDescription>
+              )}
             </Field>
             <Field>
               <FieldLabel>Cargo</FieldLabel>
@@ -137,7 +142,7 @@ export function MemberFormDialog({ open, member, isSelf, onOpenChange, onSaved }
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button type="submit" form="member-form" disabled={saving}>
+          <Button type="submit" form="member-form" disabled={saving || invalidUnits.length > 0}>
             {saving ? 'Salvando...' : 'Salvar'}
           </Button>
         </DialogFooter>

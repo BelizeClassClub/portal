@@ -23,6 +23,8 @@ const ALLOWED_ORIGINS = ['https://belizeclassclub.github.io', 'http://localhost:
 const BAN_FOREVER = '876000h'
 const MAX_IMPORT_ROWS = 50
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// Keep in sync with src/shared/lib/units.ts and the units_label_check constraint.
+const UNIT_RE = /^([1-9]|[12][0-9]|30)0[1-3]$/
 
 class HttpError extends Error {
   constructor(
@@ -65,11 +67,13 @@ async function requireAdmin(db: SupabaseClient, req: Request): Promise<string> {
 
 function normalizeUnits(raw: unknown): string[] {
   if (!Array.isArray(raw)) return []
-  const units = raw.map((u) => String(u).trim().toUpperCase()).filter(Boolean)
-  for (const u of units) {
-    if (u.length > 30) throw new HttpError(400, `Unidade muito longa: ${u}`)
+  const units = new Set<string>()
+  for (const token of raw.map((u) => String(u).trim()).filter(Boolean)) {
+    const unit = token.replace(/\D/g, '').replace(/^0+/, '')
+    if (!UNIT_RE.test(unit)) throw new HttpError(400, `Unidade inválida: ${token.slice(0, 30)}`)
+    units.add(unit)
   }
-  return [...new Set(units)]
+  return [...units]
 }
 
 function parseMember(raw: unknown, { roleRequired }: { roleRequired: boolean }): MemberInput {

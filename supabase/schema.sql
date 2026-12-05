@@ -60,7 +60,8 @@ create table public.profiles (
 
 create table public.units (
   id uuid primary key default public.uuid_generate_v7(),
-  label text not null unique check (label = upper(trim(label)) and char_length(label) between 1 and 30),
+  -- Apartment number: floors 1-30, units 01-03 (101..3003).
+  label text not null unique check (label ~ '^([1-9]|[12][0-9]|30)0[1-3]$'),
   created_at timestamptz not null default now()
 );
 
