@@ -61,7 +61,7 @@ npx supabase functions deploy admin-members --use-api --no-verify-jwt
 
 ## Deploy
 
-Pushes to `main` build and publish to GitHub Pages (`.github/workflows/deploy.yml`), served under `/portal/`.
+Pushes to `main` build and publish to GitHub Pages (`.github/workflows/deploy.yml`), served at https://portal.belizeclassclub.com.br (custom domain set in the repo's Pages settings; DNS: CNAME `portal` -> `belizeclassclub.github.io` at registro.br). The old `belizeclassclub.github.io/portal/` address redirects there.
 Repository secrets required: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
 
 ## Custom SMTP (required before onboarding residents)

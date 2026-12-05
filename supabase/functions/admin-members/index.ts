@@ -19,7 +19,12 @@ interface ImportResult {
 }
 
 const ROLES: Role[] = ['condomino', 'conselho', 'admin']
-const ALLOWED_ORIGINS = ['https://belizeclassclub.github.io', 'http://localhost:5173', 'http://127.0.0.1:5173']
+const ALLOWED_ORIGINS = [
+  'https://portal.belizeclassclub.com.br',
+  'https://belizeclassclub.github.io',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+]
 const BAN_FOREVER = '876000h'
 const MAX_IMPORT_ROWS = 50
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
