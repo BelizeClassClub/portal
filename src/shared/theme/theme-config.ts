@@ -3,7 +3,7 @@
 
 export type ModePreference = 'light' | 'dark' | 'system'
 export type ResolvedMode = 'light' | 'dark'
-export type PaletteId = 'navy' | 'garden' | 'terracotta' | 'graphite'
+export type PaletteId = 'belize' | 'navy' | 'garden' | 'terracotta' | 'graphite'
 export type TextSize = 'sm' | 'md' | 'lg' | 'xl'
 
 export const STORAGE_KEYS = {
@@ -20,7 +20,8 @@ export interface PaletteMeta {
 }
 
 export const PALETTES: PaletteMeta[] = [
-  { id: 'navy', label: 'Belize', swatch: 'oklch(34% 0.07 250)' },
+  { id: 'belize', label: 'Belize', swatch: 'oklch(44.6% 0.064 207)' },
+  { id: 'navy', label: 'Azul-marinho', swatch: 'oklch(34% 0.07 250)' },
   { id: 'garden', label: 'Jardim', swatch: 'oklch(50.8% 0.118 165.612)' },
   { id: 'terracotta', label: 'Terracota', swatch: 'oklch(55.3% 0.195 38.402)' },
   { id: 'graphite', label: 'Grafite', swatch: 'oklch(26.9% 0 0)' },
@@ -49,7 +50,7 @@ export function readStored() {
   const textSize = localStorage.getItem(STORAGE_KEYS.textSize)
   return {
     mode: isMode(mode) ? mode : 'system',
-    palette: isPalette(palette) ? palette : 'navy',
+    palette: isPalette(palette) ? palette : 'belize',
     textSize: isTextSize(textSize) ? textSize : 'md',
   } satisfies { mode: ModePreference; palette: PaletteId; textSize: TextSize }
 }

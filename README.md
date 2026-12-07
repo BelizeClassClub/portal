@@ -27,8 +27,10 @@ supabase/templates    login e-mail template (PT-BR), applied once custom SMTP is
 
 ## Theming
 
-- Three attributes on `<html>`: `data-mode` (light/dark), `data-theme` (palette: navy, garden, terracotta,
-  graphite) and `data-text-size` (sm to xl). Users pick them in "Meu perfil"; the header toggles light/dark.
+- Three attributes on `<html>`: `data-mode` (light/dark), `data-theme` (palette: belize (default), navy, garden,
+  terracotta, graphite) and `data-text-size` (sm to xl). Users pick them in "Meu perfil"; the header toggles light/dark.
+- `belize` mirrors the public site's tokens (BelizeClassClub/site, `src/styles/global.css`): besides the brand color
+  it tints neutrals and paints the sidebar and login backdrop with the site's navy -> petrol gradient.
 - All tokens live in `src/index.css` as complete `oklch()` colors (one format, no HSL triples), mapped in
   `@theme inline`. A palette overrides only the brand tokens, for both modes.
 - Components use token classes only: `bg-primary/10`, `text-success`, `bg-cat-lazer/15`, Badge variants

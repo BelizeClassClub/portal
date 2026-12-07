@@ -16,7 +16,7 @@
             mode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
           }
           root.setAttribute('data-mode', mode === 'dark' ? 'dark' : 'light')
-          root.setAttribute('data-theme', localStorage.getItem('belize-palette') || 'navy')
+          root.setAttribute('data-theme', localStorage.getItem('belize-palette') || 'belize')
           root.setAttribute('data-text-size', localStorage.getItem('belize-text-size') || 'md')
         } catch (e) {
           root.setAttribute('data-mode', 'light')

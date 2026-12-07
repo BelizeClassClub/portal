@@ -6,7 +6,7 @@
 /* =============================================================
    Design tokens. Attributes on <html> (set before first paint in index.html):
      data-mode      : "light" | "dark"
-     data-theme     : "navy" | "garden" | "terracotta" | "graphite"  (navy = :root values)
+     data-theme     : "belize" | "navy" | "garden" | "terracotta" | "graphite"  (navy = :root values, belize = default)
      data-text-size : "sm" | "md" | "lg" | "xl"
    Every token holds a complete oklch() color, so var(--x) is always a valid color.
    Components use token classes only (bg-success/15, text-cat-lazer...), never raw palette classes.
@@ -151,6 +151,68 @@
   --ring: oklch(70.8% 0 0);
 }
 
+/* ---------- Belize palette: shared with the public site (belize-site global.css) ----------
+   Unlike the others it also tints neutrals and paints the sidebar and login backdrop
+   with the site's navy -> petrol gradient. */
+[data-theme="belize"] {
+  --background: oklch(97.7% 0.004 134.8);
+  --foreground: oklch(35.3% 0.029 246.7);
+  --card: oklch(100% 0 0);
+  --card-foreground: oklch(35.3% 0.029 246.7);
+  --popover: oklch(100% 0 0);
+  --popover-foreground: oklch(35.3% 0.029 246.7);
+  --secondary: oklch(95.5% 0.009 150.7);
+  --secondary-foreground: oklch(27.2% 0.046 253.2);
+  --muted: oklch(95.5% 0.009 150.7);
+  --muted-foreground: oklch(51.5% 0.023 234.2);
+  --accent: oklch(95.5% 0.009 150.7);
+  --accent-foreground: oklch(27.2% 0.046 253.2);
+  --border: oklch(91.4% 0.012 153.7);
+  --input: oklch(91.4% 0.012 153.7);
+  --primary: oklch(44.6% 0.064 207);
+  --primary-foreground: oklch(100% 0 0);
+  --ring: oklch(44.6% 0.064 207);
+  --chart-1: oklch(44.6% 0.064 207);
+
+  --brand-deep: oklch(24.9% 0.044 254.7);
+  --brand-deep-2: oklch(39.9% 0.058 215.8);
+  --brand-glow: oklch(73.8% 0.138 145.8);
+
+  --sidebar: oklch(24.9% 0.044 254.7);
+  --sidebar-foreground: oklch(96.3% 0.01 155.1);
+  --sidebar-primary: oklch(73.8% 0.138 145.8);
+  --sidebar-primary-foreground: oklch(25.8% 0.048 152.5);
+  --sidebar-accent: oklch(100% 0 0 / 10%);
+  --sidebar-accent-foreground: oklch(96.3% 0.01 155.1);
+  --sidebar-border: oklch(100% 0 0 / 10%);
+  --sidebar-ring: oklch(73.8% 0.138 145.8);
+}
+[data-theme="belize"][data-mode="dark"] {
+  --background: oklch(17% 0.03 254);
+  --foreground: oklch(96.3% 0.01 155.1);
+  --card: oklch(21.5% 0.036 254);
+  --card-foreground: oklch(96.3% 0.01 155.1);
+  --popover: oklch(21.5% 0.036 254);
+  --popover-foreground: oklch(96.3% 0.01 155.1);
+  --secondary: oklch(27% 0.035 240);
+  --secondary-foreground: oklch(96.3% 0.01 155.1);
+  --muted: oklch(27% 0.035 240);
+  --muted-foreground: oklch(74% 0.025 190);
+  --accent: oklch(27% 0.035 240);
+  --accent-foreground: oklch(96.3% 0.01 155.1);
+  --border: oklch(100% 0 0 / 10%);
+  --input: oklch(100% 0 0 / 15%);
+  --primary: oklch(73.8% 0.138 145.8);
+  --primary-foreground: oklch(25.8% 0.048 152.5);
+  --ring: oklch(73.8% 0.138 145.8);
+  --chart-1: oklch(73.8% 0.138 145.8);
+}
+/* Text tokens used inside the dark sidebar must read on the gradient. */
+[data-theme="belize"] :is([data-slot="sidebar-inner"], [data-slot="sidebar"][data-mobile="true"]) {
+  --muted: oklch(100% 0 0 / 12%);
+  --muted-foreground: oklch(96.3% 0.01 155.1 / 72%);
+}
+
 /* Root font size drives every rem-based size; this is the accessibility text-size setting. */
 html { font-size: 16px; }
 html[data-text-size="sm"] { font-size: 14px; }
@@ -232,5 +294,23 @@ html[data-text-size="xl"] { font-size: 20px; }
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@layer components {
+  .login-backdrop {
+    background-color: color-mix(in oklab, var(--muted) 40%, transparent);
+  }
+
+  /* Belize: the public site's hero look (navy -> petrol with a leaf-green glow). */
+  [data-theme="belize"] .login-backdrop {
+    background:
+      radial-gradient(90% 60% at 100% 100%, color-mix(in oklab, var(--brand-glow) 35%, transparent), transparent),
+      linear-gradient(165deg, var(--brand-deep) 0%, var(--brand-deep) 30%, var(--brand-deep-2) 100%);
+  }
+  [data-theme="belize"] :is([data-slot="sidebar-inner"], [data-slot="sidebar"][data-mobile="true"]) {
+    background:
+      radial-gradient(120% 45% at 0% 100%, color-mix(in oklab, var(--brand-glow) 22%, transparent), transparent),
+      linear-gradient(175deg, var(--brand-deep) 0%, var(--brand-deep) 45%, var(--brand-deep-2) 100%);
   }
 }
